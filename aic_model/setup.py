@@ -4,7 +4,7 @@ package_name = "aic_model"
 
 setup(
     name=package_name,
-    version="0.0.1",
+    version="0.0.9",
     packages=find_packages(exclude=["test"]),
     data_files=[
         ("share/ament_index/resource_index/packages", ["resource/" + package_name]),
@@ -24,6 +24,8 @@ setup(
     entry_points={
         "console_scripts": [
             "aic_model = aic_model.aic_model:main",
+            "move_to_observation_pose = aic_model.move_to_observation_pose:main",
+            "detect_board_and_cable = aic_model.detect_board_and_cable:main",
         ],
     },
 )
