@@ -52,6 +52,7 @@ class AICKeyboardJointTeleop(KeyboardJointTeleop):
         self._low_scaling = config.low_command_scaling
         self._high_scaling = config.high_command_scaling
         self._current_scaling = self._high_scaling
+        self._pending_speed_toggle = False
 
         self.curr_joint_actions: JointMotionUpdateActionDict = {
             "shoulder_pan_joint": 0.0,
@@ -69,20 +70,31 @@ class AICKeyboardJointTeleop(KeyboardJointTeleop):
     def _get_action_value(self, is_pressed: bool) -> float:
         return self._current_scaling if is_pressed else 0.0
 
+    def _drain_pressed_keys(self) -> None:
+        """Update pressed keys; count each 'u' key-down so quick taps are not lost."""
+        while not self.event_queue.empty():
+            key_char, is_pressed = self.event_queue.get_nowait()
+            if key_char == "u" and is_pressed:
+                self._pending_speed_toggle = True
+            self.current_pressed[key_char] = is_pressed
+
     def get_action(self) -> dict[str, Any]:
         if not self.is_connected:
             raise DeviceNotConnectedError()
 
         self._drain_pressed_keys()
 
+        if self._pending_speed_toggle:
+            self._pending_speed_toggle = False
+            is_low_scaling = self._current_scaling == self._low_scaling
+            self._current_scaling = (
+                self._high_scaling if is_low_scaling else self._low_scaling
+            )
+            print(f"Command scaling toggled to: {self._current_scaling}")
+
         for key, is_pressed in self.current_pressed.items():
 
-            if key == "u" and is_pressed:
-                is_low_scaling = self._current_scaling == self._low_scaling
-                self._current_scaling = (
-                    self._high_scaling if is_low_scaling else self._low_scaling
-                )
-                print(f"Command scaling toggled to: {self._current_scaling}")
+            if key == "u":
                 continue
 
             val = self._get_action_value(is_pressed)
@@ -126,7 +138,7 @@ class AICKeyboardJointTeleop(KeyboardJointTeleop):
 @dataclass(kw_only=True)
 class AICKeyboardEETeleopConfig(KeyboardEndEffectorTeleopConfig):
     high_command_scaling: float = 0.1
-    low_command_scaling: float = 0.02
+    low_command_scaling: float = 0.01
 
 
 class AICKeyboardEETeleop(KeyboardEndEffectorTeleop):
@@ -137,6 +149,7 @@ class AICKeyboardEETeleop(KeyboardEndEffectorTeleop):
         self._high_scaling = config.high_command_scaling
         self._low_scaling = config.low_command_scaling
         self._current_scaling = self._high_scaling
+        self._pending_speed_toggle = False
 
         self._current_actions: MotionUpdateActionDict = {
             "linear.x": 0.0,
@@ -154,20 +167,31 @@ class AICKeyboardEETeleop(KeyboardEndEffectorTeleop):
     def _get_action_value(self, is_pressed: bool) -> float:
         return self._current_scaling if is_pressed else 0.0
 
+    def _drain_pressed_keys(self) -> None:
+        """Update pressed keys; count each 't' key-down so quick taps are not lost."""
+        while not self.event_queue.empty():
+            key_char, is_pressed = self.event_queue.get_nowait()
+            if key_char == "t" and is_pressed:
+                self._pending_speed_toggle = True
+            self.current_pressed[key_char] = is_pressed
+
     def get_action(self) -> dict[str, Any]:
         if not self.is_connected:
             raise DeviceNotConnectedError()
 
         self._drain_pressed_keys()
 
+        if self._pending_speed_toggle:
+            self._pending_speed_toggle = False
+            is_low_speed = self._current_scaling == self._low_scaling
+            self._current_scaling = (
+                self._high_scaling if is_low_speed else self._low_scaling
+            )
+            print(f"Command scaling toggled to: {self._current_scaling}")
+
         for key, is_pressed in self.current_pressed.items():
 
-            if key == "t" and is_pressed:
-                is_low_speed = self._current_scaling == self._low_scaling
-                self._current_scaling = (
-                    self._high_scaling if is_low_speed else self._low_scaling
-                )
-                print(f"Command scaling toggled to: {self._current_scaling}")
+            if key == "t":
                 continue
 
             val = self._get_action_value(is_pressed)

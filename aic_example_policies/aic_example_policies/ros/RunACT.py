@@ -62,12 +62,15 @@ class RunACT(Policy):
         repo_id = "grkw/aic_act_policy"
 
         # Path to your checkpoint folder
-        policy_path = Path(
-            snapshot_download(
-                repo_id=repo_id,
-                allow_patterns=["config.json", "model.safetensors", "*.safetensors"],
-            )
-        )
+        #policy_path = Path("/home/jianwen/ws_aic/checkpoints/v1_100k/checkpoints/090000/pretrained_model")
+        policy_path = Path("/home/jianwen/ws_aic/checkpoints/pretrained_model")
+
+        # policy_path = Path(
+        #     snapshot_download(
+        #         repo_id=repo_id,
+        #         allow_patterns=["config.json", "model.safetensors", "*.safetensors"],
+        #     )
+        # )
 
         # Load Config Manually (Fixes 'Draccus' error by removing unknown 'type' field)
         with open(policy_path / "config.json", "r") as f:
