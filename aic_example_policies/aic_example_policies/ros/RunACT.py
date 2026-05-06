@@ -198,9 +198,12 @@ class RunACT(Policy):
         }
 
         # --- Process Robot State ---
-        # Construct flat state vector (26 dims) matching training order
+        # Construct flat state vector matching training order.
+        # Expected order is defined by `ObservationState` in
+        # `lerobot_robot_aic/aic_robot_aic_controller.py` (32 dims).
         tcp_pose = obs_msg.controller_state.tcp_pose
         tcp_vel = obs_msg.controller_state.tcp_velocity
+        wrist_wrench = obs_msg.wrist_wrench.wrench
 
         state_np = np.array(
             [
@@ -225,6 +228,13 @@ class RunACT(Policy):
                 *obs_msg.controller_state.tcp_error,
                 # Joint Positions (7)
                 *obs_msg.joint_states.position[:7],
+                # Wrist wrench (6)
+                wrist_wrench.force.x,
+                wrist_wrench.force.y,
+                wrist_wrench.force.z,
+                wrist_wrench.torque.x,
+                wrist_wrench.torque.y,
+                wrist_wrench.torque.z,
             ],
             dtype=np.float32,
         )
@@ -251,7 +261,7 @@ class RunACT(Policy):
         start_time = time.time()
 
         # Run inference for 30 seconds
-        while time.time() - start_time < 30.0:
+        while time.time() - start_time < 230.0:
             loop_start = time.time()
 
             # 1. Get & Process Observation
