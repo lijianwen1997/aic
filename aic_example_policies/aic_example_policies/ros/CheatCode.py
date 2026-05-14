@@ -214,6 +214,27 @@ class CheatCode(Policy):
             return False
         port_transform = port_tf_stamped.transform
 
+        try:
+            plug_tf_stamped = self._parent_node._tf_buffer.lookup_transform(
+                "base_link",
+                cable_tip_frame,
+                Time(),
+            )
+        except TransformException as ex:
+            self.get_logger().error(f"Could not look up plug transform: {ex}")
+            return False
+
+        self.get_logger().info(
+            "Port pose (base_link -> port): "
+            f"p=({port_transform.translation.x:0.4f}, {port_transform.translation.y:0.4f}, {port_transform.translation.z:0.4f}) "
+            f"q=({port_transform.rotation.w:0.4f}, {port_transform.rotation.x:0.4f}, {port_transform.rotation.y:0.4f}, {port_transform.rotation.z:0.4f})"
+        )
+        self.get_logger().info(
+            "Cable plug pose (base_link -> plug): "
+            f"p=({plug_tf_stamped.transform.translation.x:0.4f}, {plug_tf_stamped.transform.translation.y:0.4f}, {plug_tf_stamped.transform.translation.z:0.4f}) "
+            f"q=({plug_tf_stamped.transform.rotation.w:0.4f}, {plug_tf_stamped.transform.rotation.x:0.4f}, {plug_tf_stamped.transform.rotation.y:0.4f}, {plug_tf_stamped.transform.rotation.z:0.4f})"
+        )
+
         z_offset = 0.2
 
         # Over five seconds, smoothly interpolate from the current position to
